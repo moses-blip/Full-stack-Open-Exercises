@@ -1,0 +1,23 @@
+DELETE http://localhost:3001/api/persons/2
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "number": "0712345678"
+}
+GET http://localhost:3001/api/persons
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "number": "0712345678"
+}
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "number": "0712345678"
+}
