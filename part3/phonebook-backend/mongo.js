@@ -9,7 +9,7 @@ if (process.argv.length < 3) {
 const password = process.argv[2]
 const username = 'Moses_blip'
 
-const url = `mongodb+srv://${username}:${encodeURIComponent(password)}@cluster0.fily2kw.mongodb.net/phonebook?retryWrites=true&w=majority`
+const url = process.env.MONGODB_URI
 
 mongoose.set('strictQuery', false)
 

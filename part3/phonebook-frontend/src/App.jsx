@@ -36,25 +36,36 @@ const App = () => {
       person => person.name.toLowerCase() === newName.trim().toLowerCase()
     )
 
+    const personObject = {
+      name: newName.trim(),
+      number: newNumber.trim()
+    }
+
     if (existingPerson) {
       const confirmUpdate = window.confirm(
-        `${newName} is already in the phonebook. Add as a new contact anyway?`
+        `${existingPerson.name} is already in the phonebook. Replace the old number?`
       )
 
       if (!confirmUpdate) {
         return
       }
 
-      showNotification(
-        'The backend requires unique names. Please use a different name.',
-        'error'
-      )
-      return
-    }
+      personsService
+        .update(existingPerson.id, personObject)
+        .then(returnedPerson => {
+          setPersons(persons.map(person =>
+            person.id === existingPerson.id ? returnedPerson : person
+          ))
+          setNewName('')
+          setNewNumber('')
+          showNotification(`Updated ${returnedPerson.name}`)
+        })
+        .catch(error => {
+          const message = error.response?.data?.error || 'Could not update contact'
+          showNotification(message, 'error')
+        })
 
-    const personObject = {
-      name: newName.trim(),
-      number: newNumber.trim()
+      return
     }
 
     personsService
