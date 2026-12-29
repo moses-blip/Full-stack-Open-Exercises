@@ -1,67 +1,63 @@
+
 const express = require('express')
 const morgan = require('morgan')
 const cors = require('cors')
+require('dotenv').config()
 
+const mongoose = require('mongoose')
+const Person = require('./models/person')
 
 const app = express()
+
 morgan.token('body', (request) => {
   return JSON.stringify(request.body)
 })
+
 app.use(express.json())
 app.use(cors())
 app.use(morgan(':method :url :status :res[content-length] - :response-time ms :body'))
 
-let persons = [
-  {
-    id: "1",
-    name: "Arto Hellas",
-    number: "040-123456"
-  },
-  {
-    id: "2",
-    name: "Ada Lovelace",
-    number: "39-44-5323523"
-  },
-  {
-    id: "3",
-    name: "Dan Abramov",
-    number: "12-43-234345"
-  },
-  {
-    id: "4",
-    name: "Mary Poppendieck",
-    number: "39-23-6423122"
-  }
-]
+// GET all persons
 app.get('/api/persons', (request, response) => {
-  response.json(persons)
+  Person.find({}).then(persons => {
+    response.json(persons)
+  })
 })
+
+// GET one person by ID
 app.get('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find(person => person.id === id)
-
-  if (person) {
-    response.json(person)
-  } else {
-    response.status(404).end()
-  }
+  Person.findById(request.params.id)
+    .then(person => {
+      if (person) {
+        response.json(person)
+      } else {
+        response.status(404).end()
+      }
+    })
 })
+
+// GET phonebook information
 app.get('/info', (request, response) => {
-  const numberOfPersons = persons.length
-  const requestTime = new Date()
+  Person.countDocuments({})
+    .then(numberOfPersons => {
+      const requestTime = new Date()
 
-  response.send(`
-    <p>Phonebook has info for ${numberOfPersons} people</p>
-    <p>${requestTime}</p>
-  `)
+      response.send(`
+        <p>Phonebook has info for ${numberOfPersons} people</p>
+        <p>${requestTime}</p>
+      `)
+    })
 })
+
+// DELETE a person
 app.delete('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-
-  persons = persons.filter(person => person.id !== id)
-
-  response.status(204).end()
+  Person.findByIdAndDelete(request.params.id)
+    .then(() => {
+      response.status(204).end()
+    })
 })
+
+// POST a new person
 app.post('/api/persons', (request, response) => {
   const body = request.body
 
@@ -71,26 +67,69 @@ app.post('/api/persons', (request, response) => {
     })
   }
 
-  const existingPerson = persons.find(person => person.name === body.name)
+  const person = new Person({
+    name: body.name,
+    number: body.number
+  })
 
-  if (existingPerson) {
-    return response.status(400).json({
-      error: 'name must be unique'
+  person.save().then(savedPerson => {
+    response.status(201).json(savedPerson)
+  })
+})
+
+// PUT update an existing person
+app.put('/api/persons/:id', (request, response, next) => {
+  const body = request.body
+
+  const person = {
+    name: body.name,
+    number: body.number,
+  }
+
+  Person.findByIdAndUpdate(
+    request.params.id,
+    person,
+    { new: true }
+  )
+    .then(updatedPerson => {
+      if (updatedPerson) {
+        response.json(updatedPerson)
+      } else {
+        response.status(404).end()
+      }
+    })
+    .catch(error => next(error))
+})
+
+// Serve frontend
+app.use(express.static('dist'))
+
+// Error handling middleware
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).send({
+      error: 'malformatted id'
     })
   }
 
-  const person = {
-    id: Math.floor(Math.random() * 1000000),
-    name: body.name,
-    number: body.number
-  }
+  next(error)
+}
 
-  persons.push(person)
+app.use(errorHandler)
 
-  response.status(201).json(person)
-})
-app.use(express.static('dist'))
+// Start server
 const PORT = process.env.PORT || 3001
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
-})
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log('Connected to MongoDB')
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`)
+    })
+  })
+  .catch(error => {
+    console.log('Error connecting to MongoDB:', error.message)
+  })
