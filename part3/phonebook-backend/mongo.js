@@ -1,15 +1,13 @@
+require('dotenv').config()
 
 const mongoose = require('mongoose')
 
-if (process.argv.length < 3) {
-  console.log('give password as argument')
+const url = process.env.MONGODB_URI
+
+if (!url) {
+  console.log('MONGODB_URI is not defined')
   process.exit(1)
 }
-
-const password = process.argv[2]
-const username = 'Moses_blip'
-
-const url = process.env.MONGODB_URI
 
 mongoose.set('strictQuery', false)
 
@@ -22,10 +20,10 @@ const Person = mongoose.model('Person', personSchema)
 
 mongoose.connect(url, { family: 4 })
   .then(() => {
-    if (process.argv.length === 5) {
+    if (process.argv.length === 4) {
       const person = new Person({
-        name: process.argv[3],
-        number: process.argv[4],
+        name: process.argv[2],
+        number: process.argv[3],
       })
 
       return person.save().then(() => {
@@ -33,7 +31,7 @@ mongoose.connect(url, { family: 4 })
       })
     }
 
-    if (process.argv.length === 3) {
+    if (process.argv.length === 2) {
       return Person.find({}).then(persons => {
         console.log('phonebook:')
         persons.forEach(person => {
@@ -41,8 +39,6 @@ mongoose.connect(url, { family: 4 })
         })
       })
     }
-
-    console.log('Please provide a name and number, or only the password to list entries.')
   })
   .catch(error => {
     console.error('MongoDB error:', error.message)
